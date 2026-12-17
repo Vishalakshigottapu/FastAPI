@@ -1,66 +1,73 @@
 import { useState } from "react";
 import api from "../services/api";
-import { useNavigate } from "react-router-dom";
 
-function Register() {
+export default function Register() {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const navigate = useNavigate();
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-  const [user, setUser] = useState({
-    name: "",
-    email: "",
-    password: ""
-  });
+    const form = event.currentTarget;
+    const { name, email, password } = Object.fromEntries(new FormData(form));
 
-  function handleChange(e) {
-    setUser({
-      ...user,
-      [e.target.name]: e.target.value
-    });
-  }
+    setMessage("");
+    setError("");
+    setSaving(true);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
+    try {
+      await api.post("/auth/register", { name, email, password });
+      form.reset();
+      setMessage("Account created. Email verification is pending.");
+    } catch (err) {
+      const detail = err.response?.data?.detail;
 
-    await api.post("/users", user);
-
-    navigate("/login");
+      if (Array.isArray(detail)) {
+        setError(detail.map((item) => item.msg).join(" "));
+      } else {
+        setError(typeof detail === "string" ? detail : "Registration failed.");
+      }
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-<div className='auth-container'>
-<div className='auth-card'>
+    <div className="auth-container">
+      <div className="auth-card">
+        <form onSubmit={handleSubmit}>
+          <h1>Create an account</h1>
 
-    <form onSubmit={handleSubmit}>
+          <label>
+            Name
+            <input name="name" autoComplete="name" required minLength={2} />
+          </label>
 
-      <input
-        type="text"
-        name="name"
-        placeholder="Name"
-        onChange={handleChange}
-      />
+          <label>
+            Email
+            <input name="email" type="email" autoComplete="email" required />
+          </label>
 
-      <input
-        type="email"
-        name="email"
-        placeholder="Email"
-        onChange={handleChange}
-      />
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+            />
+          </label>
 
-      <input
-        type="password"
-        name="password"
-        placeholder="Password"
-        onChange={handleChange}
-      />
+          <button className="submit-btn" disabled={saving}>
+            {saving ? "Registering…" : "Register"}
+          </button>
 
-      <button className='submit-btn' >
-        Register
-      </button>
-
-    </form>
-</div></div>
+          {message && <p role="status">{message}</p>}
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </div>
+    </div>
   );
 }
-
-export default Register;
