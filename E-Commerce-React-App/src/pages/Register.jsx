@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
 export default function Register() {
-  const [message, setMessage] = useState("");
+  const navigate = useNavigate();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -12,14 +13,19 @@ export default function Register() {
     const form = event.currentTarget;
     const { name, email, password } = Object.fromEntries(new FormData(form));
 
-    setMessage("");
     setError("");
     setSaving(true);
 
     try {
-      await api.post("/auth/register", { name, email, password });
-      form.reset();
-      setMessage("Account created. Email verification is pending.");
+      const { data: user } = await api.post("/auth/register", {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      navigate("/verify-email", {
+        state: { email: user.email },
+      });
     } catch (err) {
       const detail = err.response?.data?.detail;
 
@@ -60,11 +66,10 @@ export default function Register() {
             />
           </label>
 
-          <button className="submit-btn" disabled={saving}>
+          <button type="submit" className="submit-btn" disabled={saving}>
             {saving ? "Registering…" : "Register"}
           </button>
 
-          {message && <p role="status">{message}</p>}
           {error && <p role="alert">{error}</p>}
         </form>
       </div>
