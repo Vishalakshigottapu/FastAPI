@@ -233,6 +233,30 @@ def verify_otp(payload:VerifyOTPInput,db:Database):
     return {"message":"Email Verified Successfully",
             "is_verified":True}    
 
+#Once a user is verified you will not receive OTP again and also
+#check with invalid mail id
 
-
-        
+@router.post('/login',response_model=UserOutput)
+def login(payload:LoginInput,db:Database):
+    email = str(payload.email).lower()
+    with db.cursor(dictionary=True) as cursor:
+        cursor.execute(
+            """SELECT id,name,email,password_hash,is_verified
+            from USERS where email = %s""",
+            (email,),
+        )
+        user = cursor.fetchone()
+    if user is None or not password_hasher.verify(payload.password,
+                                                  user["password_hash"]):
+        raise HTTPException(status_code=401,
+                            detail="Invalid email or password")
+    if not user["is_verified"]:
+        raise HTTPException(status_code=403,
+                            detail="Verify your email before login")
+    return UserOutput(
+        id=user["id"],
+        name=user["name"],
+        email=user["email"],
+        is_verified=True
+    )
+    
