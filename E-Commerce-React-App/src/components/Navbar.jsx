@@ -11,7 +11,10 @@ function Navbar({ user, onLogout }) {
 
       {user ? (
         <>
-          <span>Welcome,{user.name}</span>
+          
+            
+          
+          <span style={{color:"red"}}>Welcome,{user.name}</span>
           <Link to="/logout" onClick={onLogout}>
             Logout
           </Link>
