@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../services/api";
 import ProductCard from "../components/ProductCard";
 
-function Products() {
+function Products(user) {
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState([]);
   const [budget, setBudget] = useState("All");
@@ -109,7 +109,7 @@ function Products() {
           <ProductCard
             key={product.id}
             product={product}
-            onDelete={deleteProduct}
+            user={user}
           />
         ))}
       </div>
